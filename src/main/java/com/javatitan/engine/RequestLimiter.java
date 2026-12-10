@@ -7,6 +7,7 @@ public class RequestLimiter {
     private final int maxPerWindow;
     private final long windowMs;
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
+    private volatile long lastCleanup;
 
     public RequestLimiter(int maxPerWindow, long windowMs) {
         this.maxPerWindow = maxPerWindow;
@@ -34,10 +35,20 @@ public class RequestLimiter {
                 window.count++;
             }
         }
-        if (!allowed && now - window.windowStart > windowMs * 2) {
-            windows.remove(key, window);
-        }
+        cleanupExpired(now);
         return allowed;
+    }
+
+    private void cleanupExpired(long now) {
+        if (now - lastCleanup < windowMs) {
+            return;
+        }
+        lastCleanup = now;
+        windows.entrySet().removeIf(entry -> now - entry.getValue().windowStart >= windowMs * 2);
+    }
+
+    int trackedKeys() {
+        return windows.size();
     }
 
     private static class Window {

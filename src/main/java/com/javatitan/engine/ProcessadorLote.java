@@ -2,6 +2,7 @@ package com.javatitan.engine;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 record Proposta(String id, Plano plano, BigDecimal valor) {}
@@ -21,7 +22,7 @@ public class ProcessadorLote {
             .map(p -> {
                 BigDecimal valorLiquido = MotorRegrasElite.processar(p.plano(), p.valor());
                 return "ID: " + p.id() + " | Plano: " + p.plano() + " | Liq: R$ "
-                    + String.format("%.2f", valorLiquido);
+                    + String.format(Locale.ROOT, "%.2f", valorLiquido);
             })
             .collect(Collectors.toList());
 

@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.net.InetSocketAddress;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -38,16 +39,26 @@ class MotorFinanceiroEspecialista {
             LoggerSaaS.log("INFO", requestId, "Iniciando calculo para cliente: " + request.idCliente());
             simularCarga();
 
-            if (request.valorBruto().signum() < 0) {
-                throw new IllegalArgumentException("valorBruto nao pode ser negativo.");
-            }
+            validarValorBruto(request.valorBruto());
 
             BigDecimal taxa = request.plano().taxa();
             BigDecimal valorTaxa = request.valorBruto().multiply(taxa).setScale(2, RoundingMode.HALF_UP);
-            BigDecimal valorLiquido = request.valorBruto().subtract(valorTaxa);
+            BigDecimal valorLiquido = request.valorBruto().subtract(valorTaxa).setScale(2, RoundingMode.HALF_UP);
 
             return new PropostaResponse(UUID.randomUUID(), valorLiquido, valorTaxa, "PROCESSADO_ASYNC");
         }, executor);
+    }
+
+    static void validarValorBruto(BigDecimal valor) {
+        if (valor == null || valor.signum() <= 0) {
+            throw new IllegalArgumentException("valorBruto deve ser maior que zero.");
+        }
+        if (valor.compareTo(new BigDecimal("1000000000000")) > 0) {
+            throw new IllegalArgumentException("valorBruto acima do limite aceito.");
+        }
+        if (valor.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("valorBruto deve ter no maximo duas casas decimais.");
+        }
     }
 
     private void simularCarga() {
@@ -372,7 +383,7 @@ public class MotorFinanceiro {
         }
 
         private String jsonSucesso(PropostaResponse response) {
-            return String.format(
+            return String.format(Locale.ROOT,
                 "{\"idProposta\":\"%s\",\"valorLiquido\":%.2f,\"taxaAplicada\":%.2f,\"status\":\"%s\"}",
                 response.idProposta(), response.valorLiquido(), response.taxaAplicada(), response.status()
             );
@@ -405,7 +416,7 @@ public class MotorFinanceiro {
 
     private static String requestId(HttpExchange exchange) {
         String existing = exchange.getRequestHeaders().getFirst("X-Request-Id");
-        if (existing != null && !existing.isBlank()) {
+        if (existing != null && existing.trim().matches("[A-Za-z0-9._-]{1,64}")) {
             return existing.trim();
         }
         return UUID.randomUUID().toString();

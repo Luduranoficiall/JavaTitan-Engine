@@ -17,6 +17,7 @@ public final class JsonUtils {
     }
 
     public static String readString(String json, String key) {
+        rejectDuplicate(json, key);
         Pattern pattern = Pattern.compile("\\\"" + Pattern.quote(key) + "\\\"\\s*:\\s*\\\"([^\\\"]*)\\\"");
         Matcher matcher = pattern.matcher(json);
         if (matcher.find()) {
@@ -54,6 +55,7 @@ public final class JsonUtils {
     }
 
     public static String readNumber(String json, String key) {
+        rejectDuplicate(json, key);
         Pattern pattern = Pattern.compile("\\\"" + Pattern.quote(key)
             + "\\\"\\s*:\\s*([-+]?\\d+(?:\\.\\d+)?(?:[eE][-+]?\\d+)?)");
         Matcher matcher = pattern.matcher(json);
@@ -76,12 +78,38 @@ public final class JsonUtils {
         if (value == null) {
             return "";
         }
-        return value
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-            .replace("\n", "\\n")
-            .replace("\r", "\\r")
-            .replace("\t", "\\t");
+        StringBuilder out = new StringBuilder();
+        for (char c : value.toCharArray()) {
+            switch (c) {
+                case '\\' -> out.append("\\\\");
+                case '"' -> out.append("\\\"");
+                case '\n' -> out.append("\\n");
+                case '\r' -> out.append("\\r");
+                case '\t' -> out.append("\\t");
+                default -> {
+                    if (c < 0x20) {
+                        out.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        out.append(c);
+                    }
+                }
+            }
+        }
+        return out.toString();
+    }
+
+    private static void rejectDuplicate(String json, String key) {
+        if (json == null) {
+            throw new IllegalArgumentException("JSON obrigatorio.");
+        }
+        Matcher matcher = Pattern.compile("\\\"" + Pattern.quote(key) + "\\\"\\s*:").matcher(json);
+        int count = 0;
+        while (matcher.find()) {
+            count++;
+        }
+        if (count > 1) {
+            throw new IllegalArgumentException("Campo duplicado: " + key);
+        }
     }
 
     private static BigDecimal parseBigDecimal(String raw, String key) {

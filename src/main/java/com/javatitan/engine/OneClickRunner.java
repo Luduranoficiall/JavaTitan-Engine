@@ -10,7 +10,7 @@ public class OneClickRunner {
         AppConfig appConfig = AppConfig.fromEnv();
         DbConfig dbConfig = DbConfig.fromEnv();
 
-        String jwtSecret = envOrDefault("JAVATITAN_JWT_SECRET", "super-secret");
+        String jwtSecret = RequiredEnv.get("JAVATITAN_JWT_SECRET");
         JwtConfig jwtConfig = new JwtConfig(jwtSecret, trimOrNull(System.getenv("JAVATITAN_JWT_ISS")), trimOrNull(System.getenv("JAVATITAN_JWT_AUD")), true, 30L);
 
         byte[] aesKey = AesKeyGenerator.generateKeyBytes(options.aesKeySize());
@@ -72,8 +72,6 @@ public class OneClickRunner {
             Files.writeString(jsonPath, report.toJson());
             Files.writeString(csvPath, report.toCsvHeader() + System.lineSeparator() + report.toCsvRow());
             Files.writeString(txtPath, report.toTxtSummary());
-
-            System.out.println("AES_KEY_BASE64=" + aesKeyBase64);
             System.out.println("Server keystore: " + serverKeystore);
             System.out.println("Server truststore: " + serverTruststore);
             System.out.println("Client keystore: " + clientKeystore);
@@ -181,7 +179,7 @@ public class OneClickRunner {
             Path envPath = Path.of(".env.tcc");
             String reportName = "tcc-oneclick";
             String storeType = "JKS";
-            String password = envOrDefault("JAVATITAN_KEYSTORE_PASSWORD", "changeit");
+            String password = System.getenv("JAVATITAN_KEYSTORE_PASSWORD");
             int aesKeySize = 32;
             String plan = envOrDefault("JAVATITAN_JWT_PLAN", "PRO");
             long ttl = envLong("JAVATITAN_JWT_TTL", 3600L);
@@ -213,6 +211,7 @@ public class OneClickRunner {
                 }
             }
 
+            password = RequiredEnv.requireValue("JAVATITAN_KEYSTORE_PASSWORD", password);
             return new Options(securityDir, reportDir, envPath, reportName, storeType, password, aesKeySize, plan, ttl, keepRunning);
         }
 

@@ -49,7 +49,7 @@ public class TccRunner {
     }
 
     private static JwtConfig buildJwtConfig() {
-        String secret = envOrDefault("JAVATITAN_JWT_SECRET", "super-secret");
+        String secret = RequiredEnv.get("JAVATITAN_JWT_SECRET");
         String issuer = trimOrNull(System.getenv("JAVATITAN_JWT_ISS"));
         String audience = trimOrNull(System.getenv("JAVATITAN_JWT_AUD"));
         boolean requireExp = envBool("JAVATITAN_JWT_REQUIRE_EXP", true);

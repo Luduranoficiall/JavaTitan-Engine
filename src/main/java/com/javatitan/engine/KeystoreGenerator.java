@@ -174,7 +174,7 @@ public class KeystoreGenerator {
             int days = 3650;
             int keySize = 2048;
             boolean mtls = false;
-            String password = envOrDefault("JAVATITAN_KEYSTORE_PASSWORD", "changeit");
+            String password = System.getenv("JAVATITAN_KEYSTORE_PASSWORD");
             String serverAlias = "javatitan-server";
             String clientAlias = "javatitan-client";
             String serverDn = "CN=JavaTitan-Server, OU=TCC, O=JavaTitan, L=Local, ST=BR, C=BR";
@@ -211,6 +211,7 @@ public class KeystoreGenerator {
                 }
             }
 
+            password = RequiredEnv.requireValue("JAVATITAN_KEYSTORE_PASSWORD", password);
             return new Options(outDir, type, days, keySize, mtls, password.toCharArray(), serverAlias, clientAlias, serverDn, clientDn, san);
         }
 
